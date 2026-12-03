@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choisir les extraits</title>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:12px;background:#fff8e7;color:#1d1135}video{width:100%;background:#000}button,input,textarea{font:inherit;width:100%;margin:5px 0;padding:10px;box-sizing:border-box}</style></head><body>
+<h2>Choisir les extraits</h2>
+<video id="v" controls playsinline preload="metadata" src="https://download.blender.org/demo/movies/ToS/tears_of_steel_1080p.mov"></video>
+<p id="e">Tears of Steel (CC BY 3.0, Blender Foundation, mango.blender.org)</p>
+<label>Ou un film téléchargé : <input type="file" id="f" accept="video/*"></label>
+<button id="a">1. Début de l'extrait ici</button>
+<button id="b">2. Couper avant la réplique ici</button>
+<button id="t">Tester</button>
+<input id="n" placeholder="Réplique d'origine (facultatif)">
+<button id="s">Garder cet extrait</button>
+<p id="i"></p><textarea id="l" rows="8" readonly></textarea><button id="c">Copier la liste</button>
+<script>
+const $=x=>document.getElementById(x),v=$("v");let film="Tears of Steel",d=null,f=null,test=false;
+const maj=()=>$("i").textContent=`Début : ${d??"–"} s · Coupure : ${f??"–"} s`;
+$("f").onchange=e=>{const x=e.target.files[0];if(x){v.src=URL.createObjectURL(x);film=x.name;d=f=null;maj();$("e").textContent=film}};
+v.onerror=()=>$("e").textContent="La vidéo ne se charge pas : choisis un film téléchargé.";
+$("a").onclick=()=>{d=+v.currentTime.toFixed(1);maj()};
+$("b").onclick=()=>{f=+v.currentTime.toFixed(1);maj()};
+const ok=()=>d!==null&&f>d;
+$("t").onclick=()=>{if(!ok())return;v.currentTime=d;test=true;v.play()};
+v.ontimeupdate=()=>{if(test&&v.currentTime>=f){test=false;v.pause()}};
+$("s").onclick=()=>{if(!ok())return;$("l").value+=`${film} | ${d} | ${f} | ${$("n").value}\n`;$("n").value="";d=f=null;maj()};
+$("c").onclick=()=>navigator.clipboard.writeText($("l").value);
+maj();
+</script></body></html>
