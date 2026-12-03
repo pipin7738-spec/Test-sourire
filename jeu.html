@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de soirée</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{font-family:Fredoka,system-ui,sans-serif;color:#1d1135;margin:0;padding:64px 16px 24px;text-align:center;min-height:100vh;
+background:radial-gradient(circle,#ffffff22 3px,transparent 4px) 0 0/34px 34px,linear-gradient(160deg,#2b0a57,#7b2ff7 55%,#ff4d9d) fixed;animation:fond 6s linear infinite}
+@keyframes fond{to{background-position:34px 68px,0 0}}
+.c{background:#fff8e7;border:5px solid #1d1135;border-radius:28px;box-shadow:0 10px 0 #1d1135;padding:22px 18px;max-width:440px;margin:auto;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7) rotate(-4deg);opacity:0}}
+h1,h2{font-family:Bangers,Impact,sans-serif;letter-spacing:2px;font-weight:400;margin:10px 0}
+h1{font-size:52px;line-height:1;color:#ff4d9d;-webkit-text-stroke:2px #1d1135;text-shadow:4px 4px 0 #1d1135;transform:rotate(-3deg)}
+h2{font-size:30px}h3{font-size:22px}
+button,input,textarea,select{font:inherit;font-size:18px;width:100%;margin:8px 0;padding:13px;border:3px solid #1d1135;border-radius:16px;background:#fff;color:#1d1135}
+button{background:linear-gradient(#ffe45c,#ffb800);font-weight:700;box-shadow:0 6px 0 #1d1135;cursor:pointer}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #1d1135}
+.big{font-size:76px;animation:rebond 1.2s ease-in-out infinite}
+@keyframes rebond{50%{transform:translateY(-10px) rotate(6deg)}}
+.mot{background:#38e1c6;border:3px solid #1d1135;border-radius:12px;padding:3px 12px;display:inline-block;transform:rotate(-2deg)}
+#son{position:fixed;top:10px;right:10px;width:auto;margin:0;padding:8px 12px}
+video{width:90px;transform:scaleX(-1)}
+</style></head><body><button id="son" aria-label="Couper ou remettre la musique">🔊</button>
+<div class="c" id="app"></div><video id="v" playsinline muted hidden></video>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id),app=$("app"),v=$("v");
+const pick=a=>a[Math.random()*a.length|0];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const melange=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const PREFIXE="jeusoiree-pipin-",REVEL=9000;
+let ctx,det=null,timer,estHote=false,envoyer=()=>{},souri=false,arme=true,mesure=false;
+function ecran(h){clearInterval(timer);app.innerHTML=h}
+function chrono(sec,fin){let t=sec;const aff=()=>{const e=$("t");if(e)e.textContent=t+" s"};aff();timer=setInterval(()=>{t--;aff();if(t<=0){clearInterval(timer);fin()}},1000)}
+const JEUX=[
+{n:"❓ La question perdue",t:60,d:["« Seulement la partie qui dépassait du congélateur. »","« {ami}, mais on a promis de ne jamais en parler. »","« Sous le rosier, comme les autres. »","« Non, il respirait encore à ce moment-là. »","« Seulement si l'héritage est confirmé. »","« Depuis que {ami} a changé la serrure. »"],ex:["Tu as rangé la télécommande où ?","Tu viens à Noël cette année ?"]},
+{n:"📱 Texto catastrophe",t:45,sms:1,d:["J'ai ton rein. Enfin, un des deux. Tu veux lequel ?","{ami} vient de se marier avec ta mère. Tu viens samedi ?","Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
+{n:"🔧 Invention inutile",t:60,d:["Le défibrillateur à retardement","Le GPS qui ramène toujours chez l'ex de {ami}","Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","Le détecteur de mensonges de {ami}"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
+{n:"⭐ Avis 1 étoile",t:60,d:["Les funérailles de {ami}","Le triangle des Bermudes, séjour tout compris","La Faucheuse","La cuisine de {ami}","Le repas de Noël en famille"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
+function musique(){if(ctx)return;ctx=new AudioContext();const out=ctx.createGain();out.gain.value=.5;out.connect(ctx.destination);
+const bruit=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);bruit.getChannelData(0).forEach((_,x,a)=>a[x]=Math.random()*2-1);
+const env=(src,t,vol,d)=>{const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(g).connect(out);src.start(t);src.stop(t+d)};
+const note=(midi,t,type,vol,d,vers)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(440*2**((midi-69)/12),t);if(vers)o.frequency.exponentialRampToValueAtTime(vers,t+d);env(o,t,vol,d)};
+const frappe=(t,hz,vol,d)=>{const b=ctx.createBufferSource(),f=ctx.createBiquadFilter();b.buffer=bruit;f.type="highpass";f.frequency.value=hz;const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);b.connect(f).connect(g).connect(out);b.start(t);b.stop(t+d)};
+const accords=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],air=[0,null,1,2,null,1,2,null,2,1,null,0,1,null,2,null];
+const pas=60/112/4;let n=0,t=ctx.currentTime+.1;
+setInterval(()=>{while(t<ctx.currentTime+.3){const p=n%16,m=(n/16|0)%8,a=accords[m%4],swing=p%2?pas*.25:0,q=t+swing;
+if(p%8==0)note(36,q,"sine",.5,.18,40);if(p%8==4)frappe(q,1500,.18,.14);if(p%2==0)frappe(q,7000,.07,.04);
+if([0,3,6,8,11,14].includes(p))note(a[p%3==0?0:2]-12,q,"triangle",.25,.2);
+if(p%4==2)a.forEach(x=>note(x,q,"square",.025,.12));
+if(m>=4&&air[p]!==null)note(a[air[p]]+12,q,"triangle",.14,.22);
+t+=pas;n++}},50);}
+document.getElementById("son").onclick=e=>{if(!ctx)musique();else ctx.state=="running"?ctx.suspend():ctx.resume();e.target.textContent=e.target.textContent=="🔊"&&ctx.state=="running"?"🔇":"🔊"};
+
+/* ---------- côté joueur ---------- */
+function accueil(msg=""){ecran(`<h1>Jeu de soirée</h1><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
+ const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q;
+ const nom=()=>$("nom").value.trim();
+ $("creer").onclick=()=>{if(nom()){musique();const n=nom();camera(()=>heberger(n))}};
+ $("rej").onclick=()=>{const c=$("code").value.trim().toUpperCase();if(nom()&&c.length===4){musique();const n=nom();camera(()=>rejoindre(n,c))}};}
+async function camera(suite){ecran("<p>La caméra compte les sourires. L'image reste sur ton téléphone.</p><p>Chargement…</p>");
+ if(!det)try{const C="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";const {FaceLandmarker,FilesetResolver}=await import(C+"/vision_bundle.mjs");
+  const d=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(C+"/wasm"),{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"VIDEO",outputFaceBlendshapes:true});
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});await v.play();det=d}catch(e){alert("Caméra indisponible : tu auras un bouton à la place.")}
+ suite()}
+let dernier=-1;(function boucle(){if(det&&mesure&&v.currentTime!==dernier){dernier=v.currentTime;const f=det.detectForVideo(v,performance.now()).faceBlendshapes?.[0]?.categories;
+ if(f){const x=f.filter(c=>c.categoryName.startsWith("mouthSmile")).reduce((a,c)=>a+c.score,0)/2;if(x<.3)arme=true;if(x>.5&&arme)souri=true}}requestAnimationFrame(boucle)})();
+function rejoindre(nom,code){ecran("<p>Connexion…</p>");const peer=new Peer();let ok=false;
+ const echec=m=>{peer.destroy();accueil(m)};const garde=setTimeout(()=>{if(!ok)echec("Connexion impossible. Vérifie le code ou le réseau.")},15000);
+ peer.on("error",()=>{clearTimeout(garde);if(!ok)echec("Partie introuvable.")});
+ peer.on("open",()=>{const c=peer.connect(PREFIXE+code,{reliable:true});
+  c.on("open",()=>{ok=true;clearTimeout(garde);envoyer=m=>c.send(m);envoyer({type:"nom",nom})});
+  c.on("data",recevoir);c.on("close",()=>echec("La partie est terminée ou la connexion est perdue."))})}
+function recevoir(m){mesure=false;
+ if(m.type==="refus"){accueil("La partie a déjà commencé ou elle est pleine.");return}
+ if(m.type==="salon"){ecran(`<h2>Salon</h2><h1>${esc(m.code)}</h1><p>${m.noms.map(esc).join("<br>")}</p>${estHote?`<button id="lien">Copier le lien d'invitation</button><select id="m"><option value="4">4 manches</option><option value="8">8 manches</option></select><button id="go" ${m.noms.length<2?"disabled":""}>Commencer</button>${m.noms.length<2?"<p>Il faut au moins 2 joueurs.</p>":""}`:"<p>L'hôte lance la partie.</p>"}`);
+  if(estHote){$("lien").onclick=()=>navigator.clipboard?.writeText(location.origin+location.pathname+"?code="+m.code);$("go").onclick=()=>lancer(+$("m").value)}}
+ if(m.type==="saisie"){ecran(`<p>Manche ${m.manche}/${m.total}</p><h2>${esc(m.titre)}</h2><h3>${esc(m.defi)}</h3><h2 id="t"></h2><textarea id="r" maxlength="160" placeholder="${esc(m.aide)}"></textarea><button id="ok">Envoyer</button>`);
+  const fin=()=>{const t=$("r").value.trim();ecran("<h2>Envoyé !</h2><p>On attend les autres…</p>");envoyer({type:"texte",etape:m.etape,texte:t})};$("ok").onclick=fin;chrono(m.duree,fin)}
+ if(m.type==="revele"){souri=false;arme=false;mesure=!m.mienne;
+  ecran(`<p>${m.n}/${m.total}</p><p>${esc(m.defi)}</p><h2>${esc(m.texte)}</h2>${m.mienne?"<p>C'est la tienne… reste discret.</p>":det?"<p>Regarde ton écran.</p>":'<button id="rire">Ça m\'a fait sourire</button>'}<h3 id="t"></h3>`);
+  if($("rire"))$("rire").onclick=()=>{souri=true;$("rire").disabled=true};
+  chrono(Math.round(REVEL/1000)-1,()=>{mesure=false;if(!m.mienne)envoyer({type:"sourire",etape:m.etape,oui:souri})})}
+ if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
+  if($("s"))$("s").onclick=()=>m.type==="podium"?salon():suivante()}}
+/* ---------- côté hôte (arbitre) ---------- */
+let joueurs=[],code="",phase="salon",total=4,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,sms={};
+const diffuser=f=>joueurs.forEach(j=>j.send(typeof f==="function"?f(j):f));
+const classement=()=>joueurs.map(j=>({nom:j.nom,score:j.score})).sort((a,b)=>b.score-a.score);
+function salon(){phase="salon";clearTimeout(attente);joueurs.forEach(j=>j.score=0);diffuser({type:"salon",code,noms:joueurs.map(j=>j.nom)})}
+function heberger(nom){estHote=true;code=Array.from({length:4},()=>pick("ABCDEFGHJKLMNPQRSTUVWXYZ")).join("");ecran("<p>Création du salon…</p>");
+ const peer=new Peer(PREFIXE+code);peer.on("error",e=>{if(phase==="salon"&&joueurs.length<2){estHote=false;peer.destroy();joueurs=[];accueil("Impossible de créer le salon ("+e.type+"). Réessaie.")}});
+ peer.on("open",()=>{const moi={id:"hote",nom,score:0,send:m=>setTimeout(()=>recevoir(m))};joueurs=[moi];envoyer=m=>traiter(moi,m);salon()});
+ peer.on("connection",c=>{let j=null;c.on("data",m=>{if(!j){if(m.type!=="nom")return;if(phase!=="salon"||joueurs.length>=12){c.send({type:"refus"});return}
+    let n=String(m.nom).slice(0,16)||"Joueur";while(joueurs.some(x=>x.nom===n))n+=" 2";j={id:c.peer,nom:n,score:0,send:x=>c.open&&c.send(x)};joueurs.push(j);salon()}else traiter(j,m)});
+  c.on("close",()=>{if(!j)return;joueurs=joueurs.filter(x=>x!==j);if(phase==="salon")salon();else verifier()})})}
+function lancer(n){if(joueurs.length<2)return;total=n;manche=0;joueurs.forEach(j=>j.score=0);suivante()}
+function suivante(){if(manche>=total){phase="podium";diffuser({type:"podium",classement:classement()});return}
+ const j=JEUX[manche%JEUX.length];manche++;recu=new Map();etape++;
+ if(j.sms){phase="sms";diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:"Écris un SMS catastrophe à quelqu'un",aide:"Ton SMS",duree:45});minuter(50)}
+ else{const noms=pick(joueurs).nom;courant={j,defi:pick(j.d).replace(/\{ami\}/g,()=>noms)};phase="reponse";diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:courant.defi,aide:"Ta réponse",duree:j.t});minuter(j.t+5)}}
+function minuter(sec){clearTimeout(attente);attente=setTimeout(avancer,sec*1000)}
+function traiter(j,m){if(m.etape!==etape)return;if(m.type==="texte"&&(phase==="sms"||phase==="reponse")){recu.set(j.id,String(m.texte).slice(0,160));verifier()}
+ if(m.type==="sourire"&&phase==="revele"&&courant.auteur!==j.id){recu.set(j.id,!!m.oui);verifier()}}
+function verifier(){if(phase==="sms"||phase==="reponse"){if(joueurs.every(j=>recu.has(j.id)))avancer()}else if(phase==="revele"){if(joueurs.filter(j=>j.id!==courant.auteur).every(j=>recu.has(j.id)))avancer()}}
+function avancer(){clearTimeout(attente);
+ if(phase==="sms"){const jeu=JEUX.find(x=>x.sms),ordre=melange(joueurs);sms={};
+  ordre.forEach((dest,i)=>{const exp=ordre[(i+1)%ordre.length];const autre=pick(joueurs).nom;sms[dest.id]=recu.get(exp.id)||pick(jeu.d).replace(/\{ami\}/g,()=>autre)});
+  recu=new Map();etape++;phase="reponse";courant={j:jeu};
+  joueurs.forEach(x=>x.send({type:"saisie",etape,manche,total,titre:jeu.n,defi:"📩 "+sms[x.id],aide:"Ta réponse",duree:jeu.t}));minuter(jeu.t+5)}
+ else if(phase==="reponse"){file=melange(joueurs.filter(j=>recu.get(j.id))).map(j=>({auteur:j.id,nom:j.nom,texte:recu.get(j.id),defi:courant.j.sms?"📩 "+sms[j.id]:courant.defi}));idx=0;detail=[];montrer()}
+ else if(phase==="revele"){const n=[...recu.values()].filter(Boolean).length,autres=joueurs.filter(j=>j.id!==courant.auteur).length;
+  const pts=n*100+(joueurs.length>=4&&autres>0&&n===autres?300:0),a=joueurs.find(j=>j.id===courant.auteur);if(a)a.score+=pts;
+  detail.push({nom:courant.nom,texte:courant.texte,pts});idx++;montrer()}}
+function montrer(){if(idx>=file.length){phase="scores";diffuser({type:"scores",detail,classement:classement()});return}
+ courant={...courant,...file[idx]};recu=new Map();etape++;phase="revele";
+ diffuser(j=>({type:"revele",etape,n:idx+1,total:file.length,defi:courant.defi,texte:courant.texte,mienne:j.id===courant.auteur}));
+ clearTimeout(attente);attente=setTimeout(avancer,REVEL+1000)}
+accueil();
+</script></body></html>
