@@ -2,9 +2,9 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scènes muettes</title>
 <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:12px;background:#fff8e7;color:#1d1135}video{width:100%;background:#000}button,select,textarea{font:inherit;width:100%;margin:5px 0;padding:10px;box-sizing:border-box}.l{display:flex;gap:6px}</style></head><body>
-<h2>Scènes muettes (4 à 6 s)</h2>
-<select id="film"><option value="Nosferatu_le_vampire-Film_Murnau_1922.webm">Nosferatu (1922)</option><option value="Le_Voyage_dans_la_lune_(black_and_white,_1902).webm">Le Voyage dans la Lune (1902)</option></select>
-<video id="v" controls muted playsinline preload="metadata"></video>
+<h2>Choisir les scènes (4 à 6 s)</h2><p><small>Sprite Fright : CC BY, Blender Foundation, studio.blender.org</small></p>
+<select id="film"><option value="https://archive.org/download/sprite-fright-2021/Sprite%20Fright%20(2021).mp4">Sprite Fright (2021, parlant)</option><option value="Nosferatu_le_vampire-Film_Murnau_1922.webm">Nosferatu (1922)</option><option value="Le_Voyage_dans_la_lune_(black_and_white,_1902).webm">Le Voyage dans la Lune (1902)</option></select>
+<video id="v" controls playsinline preload="metadata"></video>
 <p id="e"></p>
 <div class="l"><button data-s="-10">-10 s</button><button data-s="-1">-1 s</button><button data-s="1">+1 s</button><button data-s="10">+10 s</button></div>
 <button id="a">1. Début de la scène</button><button id="b">2. Fin de la scène</button><button id="t">Tester</button><button id="s">Garder cette scène</button>
@@ -12,7 +12,7 @@
 <script>
 const $=x=>document.getElementById(x),v=$("v");let d=null,f=null,test=false;
 const maj=()=>$("i").textContent=`Début : ${d??"–"} s · Fin : ${f??"–"} s`;
-const charge=()=>{$("e").textContent="";v.src="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent($("film").value);d=f=null;test=false;maj()};
+const charge=()=>{$("e").textContent="";const x=$("film").value;v.src=x.startsWith("http")?x:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(x);v.muted=!x.startsWith("http");d=f=null;test=false;maj()};
 $("film").onchange=charge;
 v.onerror=()=>$("e").textContent="La vidéo ne se charge pas. Dis-le dans le chat.";
 document.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>v.currentTime+=+x.dataset.s);
