@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scènes muettes</title>
+<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:12px;background:#fff8e7;color:#1d1135}video{width:100%;background:#000}button,select,textarea{font:inherit;width:100%;margin:5px 0;padding:10px;box-sizing:border-box}.l{display:flex;gap:6px}</style></head><body>
+<h2>Scènes muettes (4 à 6 s)</h2>
+<select id="film"><option value="Nosferatu_le_vampire-Film_Murnau_1922.webm">Nosferatu (1922)</option><option value="Le_Voyage_dans_la_lune_(black_and_white,_1902).webm">Le Voyage dans la Lune (1902)</option></select>
+<video id="v" controls muted playsinline preload="metadata"></video>
+<p id="e"></p>
+<div class="l"><button data-s="-10">-10 s</button><button data-s="-1">-1 s</button><button data-s="1">+1 s</button><button data-s="10">+10 s</button></div>
+<button id="a">1. Début de la scène</button><button id="b">2. Fin de la scène</button><button id="t">Tester</button><button id="s">Garder cette scène</button>
+<p id="i"></p><textarea id="l" rows="8"></textarea><button id="c">Copier la liste</button>
+<script>
+const $=x=>document.getElementById(x),v=$("v");let d=null,f=null,test=false;
+const maj=()=>$("i").textContent=`Début : ${d??"–"} s · Fin : ${f??"–"} s`;
+const charge=()=>{$("e").textContent="";v.src="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent($("film").value);d=f=null;test=false;maj()};
+$("film").onchange=charge;
+v.onerror=()=>$("e").textContent="La vidéo ne se charge pas. Dis-le dans le chat.";
+document.querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>v.currentTime+=+x.dataset.s);
+$("a").onclick=()=>{d=+v.currentTime.toFixed(1);maj()};
+$("b").onclick=()=>{f=+v.currentTime.toFixed(1);maj()};
+const ok=()=>d!==null&&f>d;
+$("t").onclick=()=>{if(ok()){v.currentTime=d;test=true;v.play()}};
+v.ontimeupdate=()=>{if(test&&v.currentTime>=f){test=false;v.pause()}};
+try{$("l").value=localStorage.getItem("muets")||""}catch(e){}
+$("s").onclick=()=>{if(!ok())return;$("l").value+=`${$("film").selectedOptions[0].text} | ${d} | ${f}\n`;try{localStorage.setItem("muets",$("l").value)}catch(e){}d=f=null;maj()};
+$("c").onclick=async()=>{try{await navigator.clipboard.writeText($("l").value);$("c").textContent="Copié !"}catch(e){$("l").select();$("c").textContent="Texte sélectionné : utilise Copier"}};
+charge();
+</script></body></html>
