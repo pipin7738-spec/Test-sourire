@@ -5,8 +5,8 @@
 <h2>Choisir les extraits</h2>
 <div style="aspect-ratio:16/9"><div id="yt"></div></div>
 <p id="e">Tears of Steel (CC BY 3.0, Blender Foundation, mango.blender.org)</p>
-<button id="a">1. Début de l'extrait ici</button>
-<button id="b">2. Couper avant la réplique ici</button>
+<p>Un extrait court (5 à 10 s). La vidéo s'arrête juste avant <b>une seule réplique</b>, que les joueurs inventent.</p><button id="a">1. L'extrait commence ici</button>
+<button id="b">2. La réplique à inventer commence ici</button>
 <button id="t">Tester</button>
 <input id="n" placeholder="Réplique d'origine (facultatif)">
 <button id="s">Garder cet extrait</button>
@@ -23,6 +23,8 @@ const ok=()=>d!==null&&f>d;
 $("t").onclick=()=>{if(!ok())return;v.seekTo(d,true);v.playVideo();setTimeout(()=>test=true,500)};
 setInterval(()=>{if(test&&v.getCurrentTime()>=f){test=false;v.pauseVideo()}},100);
 $("s").onclick=()=>{if(!ok())return;$("l").value+=`${film} | ${d} | ${f} | ${$("n").value}\n`;$("n").value="";d=f=null;maj()};
-$("c").onclick=()=>navigator.clipboard.writeText($("l").value);
+try{$("l").value=localStorage.getItem("extraits")||""}catch(e){}
+$("s").addEventListener("click",()=>{try{localStorage.setItem("extraits",$("l").value)}catch(e){}});
+$("c").onclick=async()=>{const l=$("l");try{await navigator.clipboard.writeText(l.value);$("c").textContent="Copié !"}catch(e){l.select();$("c").textContent="Texte sélectionné : utilise Copier"}};
 maj();
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
