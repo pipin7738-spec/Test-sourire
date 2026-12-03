@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de soirée - maquette</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{font-family:Fredoka,system-ui,sans-serif;color:#1d1135;margin:0;padding:64px 16px 24px;text-align:center;min-height:100vh;
+background:radial-gradient(circle,#ffffff22 3px,transparent 4px) 0 0/34px 34px,linear-gradient(160deg,#2b0a57,#7b2ff7 55%,#ff4d9d) fixed;animation:fond 6s linear infinite}
+@keyframes fond{to{background-position:34px 68px,0 0}}
+.c{background:#fff8e7;border:5px solid #1d1135;border-radius:28px;box-shadow:0 10px 0 #1d1135;padding:22px 18px;max-width:440px;margin:auto;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7) rotate(-4deg);opacity:0}}
+h1,h2{font-family:Bangers,Impact,sans-serif;letter-spacing:2px;font-weight:400;margin:10px 0}
+h1{font-size:52px;line-height:1;color:#ff4d9d;-webkit-text-stroke:2px #1d1135;text-shadow:4px 4px 0 #1d1135;transform:rotate(-3deg)}
+h2{font-size:30px}h3{font-size:22px}
+button,input,textarea,select{font:inherit;font-size:18px;width:100%;margin:8px 0;padding:13px;border:3px solid #1d1135;border-radius:16px;background:#fff;color:#1d1135}
+button{background:linear-gradient(#ffe45c,#ffb800);font-weight:700;box-shadow:0 6px 0 #1d1135;cursor:pointer}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #1d1135}
+.big{font-size:76px;animation:rebond 1.2s ease-in-out infinite}
+@keyframes rebond{50%{transform:translateY(-10px) rotate(6deg)}}
+.mot{background:#38e1c6;border:3px solid #1d1135;border-radius:12px;padding:3px 12px;display:inline-block;transform:rotate(-2deg)}
+#son{position:fixed;top:10px;right:10px;width:auto;margin:0;padding:8px 12px}
+video{width:90px;transform:scaleX(-1)}
+</style></head><body><button id="son" aria-label="Couper ou remettre la musique">🔊</button>
+<div class="c" id="app"></div><video id="v" playsinline muted hidden></video>
+<script type="module">
+const app=document.getElementById("app"),v=document.getElementById("v");
+const pick=a=>a[Math.random()*a.length|0];
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const JEUX=[
+{n:"🎬 Sous-titre et légende",t:60,mot:1,d:["💀🪑 Un squelette assis sur un banc","⚔️🐉 Un chevalier face à un dragon","🦅🏃 Un vautour regarde un joggeur","🏠🔥 Une famille sourit devant sa maison en feu"],ex:["J'attends juste le bus de 1974.","On peut en parler entre adultes ?"]},
+{n:"❓ La question perdue",t:60,d:["« Sous le rosier, comme les autres. »","« Non, il respirait encore à ce moment-là. »","« Seulement si l'héritage est confirmé. »"],ex:["Tu as rangé la télécommande où ?","Tu viens à Noël cette année ?"]},
+{n:"📱 Texto catastrophe",t:45,mot:1,sms:1,d:["Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
+{n:"🔧 Invention inutile",t:60,d:["Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","L'oreiller réveil-brutal"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
+{n:"⭐ Avis 1 étoile",t:60,mot:1,d:["La Faucheuse","La vie après la mort","Mon propre enterrement"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
+const MOTS=["raclette","remboursement","mamie","patience","vacances","assurance-vie"];
+let nom="",manches=5,i=0,score=0,sms="",det=null,smiles=0,armed=true,ctx,timer;
+function ecran(h,actions={}){clearInterval(timer);app.innerHTML=h;for(const k in actions)document.getElementById(k).onclick=actions[k];}
+function musique(){if(ctx)return;ctx=new AudioContext();const out=ctx.createGain();out.gain.value=.5;out.connect(ctx.destination);
+const bruit=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);bruit.getChannelData(0).forEach((_,x,a)=>a[x]=Math.random()*2-1);
+const env=(src,t,vol,d)=>{const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(g).connect(out);src.start(t);src.stop(t+d)};
+const note=(midi,t,type,vol,d,vers)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(440*2**((midi-69)/12),t);if(vers)o.frequency.exponentialRampToValueAtTime(vers,t+d);env(o,t,vol,d)};
+const frappe=(t,hz,vol,d)=>{const b=ctx.createBufferSource(),f=ctx.createBiquadFilter();b.buffer=bruit;f.type="highpass";f.frequency.value=hz;const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);b.connect(f).connect(g).connect(out);b.start(t);b.stop(t+d)};
+const accords=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],air=[0,null,1,2,null,1,2,null,2,1,null,0,1,null,2,null];
+const pas=60/112/4;let n=0,t=ctx.currentTime+.1;
+setInterval(()=>{while(t<ctx.currentTime+.3){const p=n%16,m=(n/16|0)%8,a=accords[m%4],swing=p%2?pas*.25:0,q=t+swing;
+if(p%8==0)note(36,q,"sine",.5,.18,40);if(p%8==4)frappe(q,1500,.18,.14);if(p%2==0)frappe(q,7000,.07,.04);
+if([0,3,6,8,11,14].includes(p))note(a[p%3==0?0:2]-12,q,"triangle",.25,.2);
+if(p%4==2)a.forEach(x=>note(x,q,"square",.025,.12));
+if(m>=4&&air[p]!==null)note(a[air[p]]+12,q,"triangle",.14,.22);
+t+=pas;n++}},50);}
+document.getElementById("son").onclick=e=>{if(!ctx)musique();else ctx.state=="running"?ctx.suspend():ctx.resume();e.target.textContent=e.target.textContent=="🔊"&&ctx.state=="running"?"🔇":"🔊"};
+function accueil(){ecran(`<svg width="140" viewBox="0 0 100 100" aria-hidden="true" style="animation:rebond 1.6s ease-in-out infinite"><circle cx="50" cy="52" r="42" fill="#38e1c6" stroke="#1d1135" stroke-width="4"/><path d="M22 20L18 2L36 13M78 20L82 2L64 13" fill="#ff4d9d" stroke="#1d1135" stroke-width="4"/><circle cx="36" cy="43" r="9" fill="#fff"/><circle cx="65" cy="40" r="12" fill="#fff"/><circle cx="37" cy="44" r="4"/><circle cx="63" cy="42" r="4"/><path d="M26 60Q50 96 76 58Z" fill="#1d1135"/><path d="M40 62v8h8v-7" fill="#fff"/></svg><h1>Jeu de soirée</h1><p>Maquette sur un seul téléphone</p><input id="p" placeholder="Ton pseudo" maxlength="20"><button id="go">Jouer</button>`,{go:()=>{nom=document.getElementById("p").value.trim()||"Joueur";musique();salon()}});}
+function salon(){ecran(`<h2>Salon</h2><p>${esc(nom)}</p><select id="m"><option value="5">5 manches</option><option value="10">10 manches</option></select><p>La caméra sert à compter les sourires. L'image reste sur ce téléphone.</p><button id="oui">Activer la caméra et commencer</button><button id="non">Jouer sans caméra</button>`,{oui:()=>lancer(true),non:()=>lancer(false)});}
+async function lancer(cam){manches=+document.getElementById("m").value;i=0;score=0;
+ if(cam&&!det){ecran("<p>Chargement de la caméra…</p>");try{
+  const C="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  const {FaceLandmarker,FilesetResolver}=await import(C+"/vision_bundle.mjs");
+  const d=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(C+"/wasm"),{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"VIDEO",outputFaceBlendshapes:true});
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});await v.play();det=d;
+ }catch(e){alert("Caméra indisponible : "+e.message)}}
+ ecran(`<h2>📱 Ton SMS</h2><p>Écris un SMS catastrophe (en vrai, un autre joueur y répondra).</p><textarea id="s" maxlength="140"></textarea><button id="ok">Valider</button>`,{ok:()=>{sms=document.getElementById("s").value.trim();defi()}});}
+function defi(){const j=JEUX[i%5],q=j.sms&&sms?sms:pick(j.d),mot=j.mot?pick(MOTS):"";let t=j.t;
+ ecran(`<p>Manche ${i+1}/${manches}</p><h2>${j.n}</h2><h3>${esc(q)}</h3>${mot?`<p>Mot imposé : <span class="mot">${mot}</span></p>`:""}<h2 id="t">${t} s</h2><textarea id="r" maxlength="200" placeholder="Ta réponse"></textarea><button id="ok">Envoyer</button>`,{ok:fin});
+ function fin(){const r=document.getElementById("r").value.trim()||"…";revelation(j,q,r,mot)}
+ timer=setInterval(()=>{document.getElementById("t").textContent=--t+" s";if(t<=0)fin()},1000);}
+function revelation(j,q,r,mot){const liste=[{t:r,moi:1},...j.ex.map(t=>({t}))].sort(()=>Math.random()-.5);let k=0,gain=0;
+ const montre=()=>{smiles=0;armed=false;
+  ecran(`<p>${esc(q)}</p><div class="big">🤫</div><h2>${esc(liste[k].t)}</h2><p>${det?"Garde ton visage devant la caméra":"Sans caméra"}</p>${det?"":'<button id="rire">Ça m\'a fait sourire</button>'}<button id="suite">Suivant</button>`,
+  {...(det?{}:{rire:()=>smiles=1}),suite:()=>{if(liste[k].moi){gain=smiles*100;if(mot&&!liste[k].t.toLowerCase().includes(mot))gain/=2}if(++k<liste.length)montre();else scores(gain)}});};
+ montre();}
+function scores(g){score+=g;ecran(`<h2>Scores</h2><div class="big">${g?"😂":"🪦"}</div><p>Ta réponse : +${g} points</p><h3>Total : ${score}</h3><p><small>Les autres réponses sont des exemples. Ici, tu testes avec ton propre sourire.</small></p><button id="ok">Continuer</button>`,{ok:()=>++i<manches?defi():podium()});}
+function podium(){ecran(`<div class="big">🏆</div><h2>${esc(nom)}</h2><h3>${score} points</h3><button id="ok">Rejouer</button>`,{ok:salon});}
+let dernier=-1;
+(function boucle(){if(det&&v.currentTime!==dernier){dernier=v.currentTime;const f=det.detectForVideo(v,performance.now()).faceBlendshapes?.[0]?.categories;
+ if(f){const s=f.filter(c=>c.categoryName.startsWith("mouthSmile")).reduce((a,c)=>a+c.score,0)/2;if(s<.3)armed=true;if(s>.5&&armed)smiles=1}}requestAnimationFrame(boucle)})();
+accueil();
+</script></body></html>
