@@ -5,15 +5,15 @@
 <h2>Choisir les extraits</h2>
 <div style="aspect-ratio:16/9"><div id="yt"></div></div>
 <p id="e">Tears of Steel (CC BY 3.0, Blender Foundation, mango.blender.org)</p>
-<p>Un extrait court (5 à 10 s). La vidéo s'arrête juste avant <b>une seule réplique</b>, que les joueurs inventent.</p><button id="a">1. L'extrait commence ici</button>
-<button id="b">2. La réplique à inventer commence ici</button>
+<p>Un extrait court (3 à 10 s) où un personnage dit <b>une réplique</b>. Les joueurs écriront un faux sous-titre à la place.</p><button id="a">1. Début de l'extrait</button>
+<button id="b">2. Fin de l'extrait (réplique finie)</button>
 <button id="t">Tester</button>
 <input id="n" placeholder="Réplique d'origine (facultatif)">
 <button id="s">Garder cet extrait</button>
 <p id="i"></p><textarea id="l" rows="8" readonly></textarea><button id="c">Copier la liste</button>
 <script>
 const $=x=>document.getElementById(x),film="Tears of Steel";let v,d=null,f=null,test=false;
-const maj=()=>$("i").textContent=`Début : ${d??"–"} s · Coupure : ${f??"–"} s`;
+const maj=()=>$("i").textContent=`Début : ${d??"–"} s · Fin : ${f??"–"} s`;
 window.onYouTubeIframeAPIReady=()=>{const p=new YT.Player("yt",{videoId:"OHOpb2fS-cM",width:"100%",height:"100%",playerVars:{playsinline:1},
 events:{onReady:()=>v=p,onError:()=>$("e").textContent="La vidéo ne se charge pas."}})};
 const temps=()=>+v.getCurrentTime().toFixed(1);
