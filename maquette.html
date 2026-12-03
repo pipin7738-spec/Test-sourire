@@ -27,14 +27,12 @@ const app=document.getElementById("app"),v=document.getElementById("v");
 const pick=a=>a[Math.random()*a.length|0];
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const JEUX=[
-{n:"🎬 Sous-titre",t:60,mot:1,video:1,d:[[30.3,34.3],[120.3,134.8],[241.3,244.6],[317.6,321]],ex:["J'attends juste le bus de 1974.","On peut en parler entre adultes ?"]},
-{n:"❓ La question perdue",t:60,d:["« Sous le rosier, comme les autres. »","« Non, il respirait encore à ce moment-là. »","« Seulement si l'héritage est confirmé. »"],ex:["Tu as rangé la télécommande où ?","Tu viens à Noël cette année ?"]},
-{n:"📱 Texto catastrophe",t:45,mot:1,sms:1,d:["Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
-{n:"🔧 Invention inutile",t:60,d:["Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","L'oreiller réveil-brutal"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
-{n:"⭐ Avis 1 étoile",t:60,mot:1,d:["La Faucheuse","La vie après la mort","Mon propre enterrement"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
-const MOTS=["raclette","remboursement","mamie","patience","vacances","assurance-vie"];
-let nom="",manches=5,i=0,score=0,sms="",det=null,smiles=0,armed=true,ctx,timer;
-function ecran(h,actions={}){clearInterval(timer);silence(false);app.innerHTML=h;for(const k in actions)document.getElementById(k).onclick=actions[k];}
+{n:"❓ La question perdue",t:60,d:["« Seulement la partie qui dépassait du congélateur. »","« {ami}, mais on a promis de ne jamais en parler. »","« Sous le rosier, comme les autres. »","« Non, il respirait encore à ce moment-là. »","« Seulement si l'héritage est confirmé. »","« Depuis que {ami} a changé la serrure. »"],ex:["Tu as rangé la télécommande où ?","Tu viens à Noël cette année ?"]},
+{n:"📱 Texto catastrophe",t:45,sms:1,d:["J'ai ton rein. Enfin, un des deux. Tu veux lequel ?","{ami} vient de se marier avec ta mère. Tu viens samedi ?","Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
+{n:"🔧 Invention inutile",t:60,d:["Le défibrillateur à retardement","Le GPS qui ramène toujours chez l'ex de {ami}","Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","Le détecteur de mensonges de {ami}"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
+{n:"⭐ Avis 1 étoile",t:60,d:["Les funérailles de {ami}","Le triangle des Bermudes, séjour tout compris","La Faucheuse","La cuisine de {ami}","Le repas de Noël en famille"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
+let amis=[],texteAmis="",nom="",manches=5,i=0,score=0,sms="",det=null,smiles=0,armed=true,ctx,timer;
+function ecran(h,actions={}){clearInterval(timer);app.innerHTML=h;for(const k in actions)document.getElementById(k).onclick=actions[k];}
 function musique(){if(ctx)return;ctx=new AudioContext();const out=ctx.createGain();out.gain.value=.5;out.connect(ctx.destination);
 const bruit=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);bruit.getChannelData(0).forEach((_,x,a)=>a[x]=Math.random()*2-1);
 const env=(src,t,vol,d)=>{const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(g).connect(out);src.start(t);src.stop(t+d)};
@@ -49,17 +47,9 @@ if(p%4==2)a.forEach(x=>note(x,q,"square",.025,.12));
 if(m>=4&&air[p]!==null)note(a[air[p]]+12,q,"triangle",.14,.22);
 t+=pas;n++}},50);}
 document.getElementById("son").onclick=e=>{if(!ctx)musique();else ctx.state=="running"?ctx.suspend():ctx.resume();e.target.textContent=e.target.textContent=="🔊"&&ctx.state=="running"?"🔇":"🔊"};
-let lecteur,suivi,baisse=false;
-function silence(oui){if(!ctx)return;if(oui&&ctx.state=="running"){baisse=true;ctx.suspend()}else if(!oui&&baisse){baisse=false;ctx.resume()}}
-const apiYT=new Promise(ok=>{if(window.YT?.Player)return ok();window.onYouTubeIframeAPIReady=ok;const x=document.createElement("script");x.src="https://www.youtube.com/iframe_api";document.head.append(x)});
-const zone=st=>`<div style="position:relative;aspect-ratio:16/9;background:#000"><div id="yt"></div>${st?`<div id="st" style="position:absolute;left:4%;right:4%;bottom:12%;color:#fff;font-weight:700;text-shadow:0 0 4px #000,2px 2px 2px #000;pointer-events:none;display:none">${esc(st)}</div>`:""}</div><button id="voir">▶ Voir l'extrait</button><p><small>Tears of Steel · CC BY 3.0 · Blender Foundation · mango.blender.org</small></p>`;
-async function extrait([a,b]){const cible=document.getElementById("yt"),bouton=document.getElementById("voir");await apiYT;if(!cible.isConnected)return;
- let pret=false;lecteur=new YT.Player(cible,{videoId:"OHOpb2fS-cM",width:"100%",height:"100%",playerVars:{playsinline:1,start:Math.floor(a),rel:0,controls:0,disablekb:1,fs:0,iv_load_policy:3},events:{onReady:()=>pret=true,onStateChange:e=>silence(e.data===1||e.data===3)}});
- const p=lecteur;bouton.onclick=()=>{if(!pret)return;clearInterval(suivi);p.seekTo(a,true);p.playVideo();let parti=false;const ancien=document.getElementById("st");if(ancien)ancien.style.display="none";
-  suivi=setInterval(()=>{if(!bouton.isConnected)return clearInterval(suivi);const t=p.getCurrentTime(),st=document.getElementById("st");const joue=p.getPlayerState()===1;if(joue&&t>=a-.3&&t<b)parti=true;if(st)st.style.display=parti&&joue&&t>=a&&t<b?"block":"none";if(parti&&t>=b){p.pauseVideo();clearInterval(suivi)}},100)};}
 function accueil(){ecran(`<svg width="140" viewBox="0 0 100 100" aria-hidden="true" style="animation:rebond 1.6s ease-in-out infinite"><circle cx="50" cy="52" r="42" fill="#38e1c6" stroke="#1d1135" stroke-width="4"/><path d="M22 20L18 2L36 13M78 20L82 2L64 13" fill="#ff4d9d" stroke="#1d1135" stroke-width="4"/><circle cx="36" cy="43" r="9" fill="#fff"/><circle cx="65" cy="40" r="12" fill="#fff"/><circle cx="37" cy="44" r="4"/><circle cx="63" cy="42" r="4"/><path d="M26 60Q50 96 76 58Z" fill="#1d1135"/><path d="M40 62v8h8v-7" fill="#fff"/></svg><h1>Jeu de soirée</h1><p>Maquette sur un seul téléphone</p><input id="p" placeholder="Ton pseudo" maxlength="20"><button id="go">Jouer</button>`,{go:()=>{nom=document.getElementById("p").value.trim()||"Joueur";musique();salon()}});}
-function salon(){ecran(`<h2>Salon</h2><p>${esc(nom)}</p><select id="m"><option value="5">5 manches</option><option value="10">10 manches</option></select><p>La caméra sert à compter les sourires. L'image reste sur ce téléphone.</p><button id="oui">Activer la caméra et commencer</button><button id="non">Jouer sans caméra</button>`,{oui:()=>lancer(true),non:()=>lancer(false)});}
-async function lancer(cam){manches=+document.getElementById("m").value;i=0;score=0;
+function salon(){ecran(`<h2>Salon</h2><p>${esc(nom)}</p><select id="m"><option value="4">4 manches</option><option value="8">8 manches</option></select><input id="amis" placeholder="Prénoms des amis, séparés par des virgules" value="${esc(texteAmis)}"><p>La caméra sert à compter les sourires. L'image reste sur ce téléphone.</p><button id="oui">Activer la caméra et commencer</button><button id="non">Jouer sans caméra</button>`,{oui:()=>lancer(true),non:()=>lancer(false)});}
+async function lancer(cam){manches=+document.getElementById("m").value;texteAmis=document.getElementById("amis").value;amis=texteAmis.split(",").map(x=>x.trim()).filter(Boolean);i=0;score=0;
  if(cam&&!det){ecran("<p>Chargement de la caméra…</p>");try{
   const C="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
   const {FaceLandmarker,FilesetResolver}=await import(C+"/vision_bundle.mjs");
@@ -67,15 +57,14 @@ async function lancer(cam){manches=+document.getElementById("m").value;i=0;score
   v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});await v.play();det=d;
  }catch(e){alert("Caméra indisponible : "+e.message)}}
  ecran(`<h2>📱 Ton SMS</h2><p>Écris un SMS catastrophe (en vrai, un autre joueur y répondra).</p><textarea id="s" maxlength="140"></textarea><button id="ok">Valider</button>`,{ok:()=>{sms=document.getElementById("s").value.trim();defi()}});}
-function defi(){const j=JEUX[i%5],q=j.sms&&sms?sms:pick(j.d),mot=j.mot?pick(MOTS):"";let t=j.t;
- ecran(`<p>Manche ${i+1}/${manches}</p><h2>${j.n}</h2>${j.video?zone()+"<p>Écris ton faux sous-titre</p>":`<h3>${esc(q)}</h3>`}${mot?`<p>Mot imposé : <span class="mot">${mot}</span></p>`:""}<h2 id="t">${t} s</h2><textarea id="r" maxlength="200" placeholder="Ta réponse"></textarea><button id="ok">Envoyer</button>`,{ok:fin});
- function fin(){const r=document.getElementById("r").value.trim()||"…";revelation(j,q,r,mot)}
- if(j.video)extrait(q);
+function defi(){const j=JEUX[i%JEUX.length],q=j.sms&&sms?sms:pick(j.d).replace(/\{ami\}/g,()=>pick(amis.length?amis:[nom]));let t=j.t;
+ ecran(`<p>Manche ${i+1}/${manches}</p><h2>${j.n}</h2><h3>${esc(q)}</h3><h2 id="t">${t} s</h2><textarea id="r" maxlength="200" placeholder="Ta réponse"></textarea><button id="ok">Envoyer</button>`,{ok:fin});
+ function fin(){const r=document.getElementById("r").value.trim()||"…";revelation(j,q,r)}
  timer=setInterval(()=>{document.getElementById("t").textContent=--t+" s";if(t<=0)fin()},1000);}
-function revelation(j,q,r,mot){const liste=[{t:r,moi:1},...j.ex.map(t=>({t}))].sort(()=>Math.random()-.5);let k=0,gain=0;
+function revelation(j,q,r){const liste=[{t:r,moi:1},...j.ex.map(t=>({t}))].sort(()=>Math.random()-.5);let k=0,gain=0;
  const montre=()=>{smiles=0;armed=false;
-  ecran(`${j.video?zone(liste[k].t):`<p>${esc(q)}</p><div class="big">🤫</div><h2>${esc(liste[k].t)}</h2>`}<p>${det?"Garde ton visage devant la caméra":"Sans caméra"}</p>${det?"":'<button id="rire">Ça m\'a fait sourire</button>'}<button id="suite">Suivant</button>`,
-  {...(det?{}:{rire:()=>smiles=1}),suite:()=>{if(liste[k].moi){gain=smiles*100;if(mot&&!liste[k].t.toLowerCase().includes(mot))gain/=2}if(++k<liste.length)montre();else scores(gain)}});if(j.video)extrait(q);};
+  ecran(`<p>${esc(q)}</p><div class="big">🤫</div><h2>${esc(liste[k].t)}</h2><p>${det?"Garde ton visage devant la caméra":"Sans caméra"}</p>${det?"":'<button id="rire">Ça m\'a fait sourire</button>'}<button id="suite">Suivant</button>`,
+  {...(det?{}:{rire:()=>smiles=1}),suite:()=>{if(liste[k].moi){gain=smiles*100}if(++k<liste.length)montre();else scores(gain)}});};
  montre();}
 function scores(g){score+=g;ecran(`<h2>Scores</h2><div class="big">${g?"😂":"🪦"}</div><p>Ta réponse : +${g} points</p><h3>Total : ${score}</h3><p><small>Les autres réponses sont des exemples. Ici, tu testes avec ton propre sourire.</small></p><button id="ok">Continuer</button>`,{ok:()=>++i<manches?defi():podium()});}
 function podium(){ecran(`<div class="big">🏆</div><h2>${esc(nom)}</h2><h3>${score} points</h3><button id="ok">Rejouer</button>`,{ok:salon});}
