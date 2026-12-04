@@ -48,7 +48,7 @@ const JEUX=[
 function musique(){if(ctx)return;ctx=new Audio("son/boucle.mp3");ctx.loop=true;ctx.volume=.35;ctx.play().catch(()=>{ctx=null})}
 document.getElementById("son").onclick=e=>{if(!ctx){musique();e.target.textContent="🔊";return}if(ctx.paused){ctx.play();e.target.textContent="🔊"}else{ctx.pause();e.target.textContent="🔇"}};
 /* ---------- côté joueur ---------- */
-function accueil(msg=""){ecran(`<img class="perso" src="img/mascotte.jpg" alt=""><h1>Jeu de soirée</h1><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
+function accueil(msg=""){ecran(`<img class="perso" src="img/mascotte.jpg" alt=""><h1>Jeu de soirée</h1><p><small>Version 8</small></p><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
  const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q;
  const nom=()=>$("nom").value.trim();
  $("creer").onclick=()=>{if(nom()){musique();const n=nom();camera(()=>heberger(n))}};
