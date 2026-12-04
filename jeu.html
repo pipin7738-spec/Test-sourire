@@ -30,15 +30,16 @@ const $=id=>document.getElementById(id),app=$("app"),v=$("v");
 const pick=a=>a[Math.random()*a.length|0];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const melange=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
-const PREFIXE="jeusoiree-pipin-",REVEL=9000;
+const PREFIXE="jeusoiree-pipin-";
 let ctx,det=null,timer,estHote=false,envoyer=()=>{},souri=false,arme=true,mesure=false;
 function ecran(h){clearInterval(timer);app.innerHTML=h}
 function chrono(sec,fin){let t=sec;const aff=()=>{const e=$("t");if(e)e.textContent=t+" s"};aff();timer=setInterval(()=>{t--;aff();if(t<=0){clearInterval(timer);fin()}},1000)}
 const JEUX=[
-{n:"❓ La question perdue",t:60,d:["« Seulement la partie qui dépassait du congélateur. »","« {ami}, mais on a promis de ne jamais en parler. »","« Sous le rosier, comme les autres. »","« Non, il respirait encore à ce moment-là. »","« Seulement si l'héritage est confirmé. »","« Depuis que {ami} a changé la serrure. »"],ex:["Tu as rangé la télécommande où ?","Tu viens à Noël cette année ?"]},
-{n:"📱 Texto catastrophe",t:45,sms:1,d:["J'ai ton rein. Enfin, un des deux. Tu veux lequel ?","{ami} vient de se marier avec ta mère. Tu viens samedi ?","Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
-{n:"🔧 Invention inutile",t:60,d:["Le défibrillateur à retardement","Le GPS qui ramène toujours chez l'ex de {ami}","Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","Le détecteur de mensonges de {ami}"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
-{n:"⭐ Avis 1 étoile",t:60,d:["Les funérailles de {ami}","Le triangle des Bermudes, séjour tout compris","La Faucheuse","La cuisine de {ami}","Le repas de Noël en famille"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
+{n:"❓ La question perdue",t:60,d:["« Seulement la partie qui dépassait du congélateur. »", "« {ami}, mais on a promis de ne jamais en parler. »", "« Sous le rosier, comme les autres. »", "« Non, il respirait encore à ce moment-là. »", "« Seulement si l'héritage est confirmé. »", "« Depuis que {ami} a changé la serrure. »", "« Trois, mais le troisième mord. »", "« C'est ce que disait le précédent locataire. »", "« Dans l'urne, mais pas celle des élections. »", "« Pas depuis l'incident de la fondue. »", "« Avec une pelle et beaucoup d'optimisme. »", "« {ami} dit que c'est légal en Belgique. »", "« La deuxième fois seulement. »", "« Oui, et le chien a tout filmé. »"]},
+{n:"📱 Texto catastrophe",t:45,d:["J'ai ton rein. Enfin, un des deux. Tu veux lequel ?", "{ami} vient de se marier avec ta mère. Tu viens samedi ?", "Papy a modifié son testament. Devine qui n'y est plus.", "Ne rentre pas tout de suite. Ou jamais.", "On a lu ton journal intime au dîner. Mamie pleure.", "C'est ton voisin. Pourquoi il y a une chèvre dans ma baignoire avec ton nom ?", "Ton historique de recherche vient de s'afficher à la réunion.", "{ami} est chez moi avec une valise et dit que tu es d'accord.", "Le chirurgien ici. Question rapide : vous teniez à quel genou ?", "Maman : c'est normal que ton ex dîne avec nous à Noël ?", "Votre colis bouge. Merci de venir le chercher vite.", "Patron : j'ai reçu ton message de 3 h du matin. On en parle ?"]},
+{n:"🔧 Invention inutile",t:60,d:["Le défibrillateur à retardement", "Le GPS qui ramène toujours chez l'ex de {ami}", "Le cercueil avec Wi-Fi", "Le gilet pare-belle-mère", "Le détecteur de mensonges de {ami}", "L'oreiller réveil-brutal", "La pierre tombale à mise à jour automatique", "Le parachute à ouverture sur rendez-vous", "Le grille-chaussette", "L'alarme anti-bonne nouvelle", "La trottinette pour fantôme", "Le distributeur de remords"]},
+{n:"⭐ Avis 1 étoile",t:60,d:["Les funérailles de {ami}", "Le triangle des Bermudes, séjour tout compris", "La Faucheuse", "La cuisine de {ami}", "Le repas de Noël en famille", "La vie après la mort", "La Lune", "Les lundis", "Le saut à l'élastique sans élastique", "La colocation avec {ami}", "Le manoir hanté « calme et lumineux »", "Ta propre conscience"]},
+{n:"🫵 Qui, dans la pièce ?",t:60,d:["Pourquoi {ami} finirait en prison ?", "Comment {ami} va devenir célèbre, bien malgré tout ?", "Que fait {ami} en premier pendant une invasion de zombies ?", "Pourquoi {ami} est banni d'un supermarché ?", "Quel métier secret exerce {ami} la nuit ?", "Pourquoi le chat de {ami} a demandé à déménager ?", "Qu'est-ce qu'on écrira sur la tombe de {ami} ?", "Pourquoi {ami} a fondé une secte ?", "Comment {ami} a ruiné un mariage ?", "Pourquoi les pompiers connaissent {ami} par son prénom ?"]}];
 function musique(){if(ctx)return;ctx=new Audio("son/boucle.mp3");ctx.loop=true;ctx.volume=.35;ctx.play().catch(()=>{ctx=null})}
 document.getElementById("son").onclick=e=>{if(!ctx){musique();e.target.textContent="🔊";return}if(ctx.paused){ctx.play();e.target.textContent="🔊"}else{ctx.pause();e.target.textContent="🔇"}};
 /* ---------- côté joueur ---------- */
@@ -52,8 +53,9 @@ async function camera(suite){ecran("<p>La caméra compte les sourires. L'image r
   const d=await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(C+"/wasm"),{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"VIDEO",outputFaceBlendshapes:true});
   v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});await v.play();det=d}catch(e){alert("Caméra indisponible : tu auras un bouton à la place.")}
  suite()}
-let dernier=-1;(function boucle(){if(det&&mesure&&v.currentTime!==dernier){dernier=v.currentTime;const f=det.detectForVideo(v,performance.now()).faceBlendshapes?.[0]?.categories;
- if(f){const x=f.filter(c=>c.categoryName.startsWith("mouthSmile")).reduce((a,c)=>a+c.score,0)/2;if(x<.3)arme=true;if(x>.5&&arme)souri=true}}requestAnimationFrame(boucle)})();
+let etapeVue=0,dernier=-1;(function boucle(){if(det&&mesure&&v.currentTime!==dernier){dernier=v.currentTime;const f=det.detectForVideo(v,performance.now()).faceBlendshapes?.[0]?.categories;
+ if(f){const x=f.filter(c=>c.categoryName.startsWith("mouthSmile")).reduce((a,c)=>a+c.score,0)/2;if(x<.3)arme=true;if(x>.5&&arme)signaler()}}requestAnimationFrame(boucle)})();
+function signaler(){if(souri)return;souri=true;envoyer({type:"sourire",etape:etapeVue})}
 function rejoindre(nom,code){ecran("<p>Connexion…</p>");const peer=new Peer();let ok=false;
  const echec=m=>{peer.destroy();accueil(m)};const garde=setTimeout(()=>{if(!ok)echec("Connexion impossible. Vérifie le code ou le réseau.")},15000);
  peer.on("error",()=>{clearTimeout(garde);if(!ok)echec("Partie introuvable.")});
@@ -62,18 +64,18 @@ function rejoindre(nom,code){ecran("<p>Connexion…</p>");const peer=new Peer();
   c.on("data",recevoir);c.on("close",()=>echec("La partie est terminée ou la connexion est perdue."))})}
 function recevoir(m){mesure=false;
  if(m.type==="refus"){accueil("La partie a déjà commencé ou elle est pleine.");return}
- if(m.type==="salon"){ecran(`<h2>Salon</h2><h1>${esc(m.code)}</h1><p>${m.noms.map(esc).join("<br>")}</p>${estHote?`<button id="lien">Copier le lien d'invitation</button><select id="m"><option value="4">4 manches</option><option value="8">8 manches</option></select><button id="go" ${m.noms.length<2?"disabled":""}>Commencer</button>${m.noms.length<2?"<p>Il faut au moins 2 joueurs.</p>":""}`:"<p>L'hôte lance la partie.</p>"}`);
+ if(m.type==="salon"){ecran(`<h2>Salon</h2><h1>${esc(m.code)}</h1><p>${m.noms.map(esc).join("<br>")}</p>${estHote?`<button id="lien">Copier le lien d'invitation</button><select id="m"><option value="5">5 manches</option><option value="10">10 manches</option></select><button id="go" ${m.noms.length<2?"disabled":""}>Commencer</button>${m.noms.length<2?"<p>Il faut au moins 2 joueurs.</p>":""}`:"<p>L'hôte lance la partie.</p>"}`);
   if(estHote){$("lien").onclick=()=>navigator.clipboard?.writeText(location.origin+location.pathname+"?code="+m.code);$("go").onclick=()=>lancer(+$("m").value)}}
  if(m.type==="saisie"){ecran(`<p>Manche ${m.manche}/${m.total}</p><h2>${esc(m.titre)}</h2><h3>${esc(m.defi)}</h3><h2 id="t"></h2><textarea id="r" maxlength="160" placeholder="${esc(m.aide)}"></textarea><button id="ok">Envoyer</button>`);
   const fin=()=>{const t=$("r").value.trim();ecran("<h2>Envoyé !</h2><p>On attend les autres…</p>");envoyer({type:"texte",etape:m.etape,texte:t})};$("ok").onclick=fin;chrono(m.duree,fin)}
- if(m.type==="revele"){souri=false;arme=false;mesure=!m.mienne;
-  ecran(`<p>${m.n}/${m.total}</p><p>${esc(m.defi)}</p><h2>${esc(m.texte)}</h2>${m.mienne?"<p>C'est la tienne… reste discret.</p>":det?"<p>Regarde ton écran.</p>":'<button id="rire">Ça m\'a fait sourire</button>'}<h3 id="t"></h3>`);
-  if($("rire"))$("rire").onclick=()=>{souri=true;$("rire").disabled=true};
-  chrono(Math.round(REVEL/1000)-1,()=>{mesure=false;if(!m.mienne)envoyer({type:"sourire",etape:m.etape,oui:souri})})}
+ if(m.type==="revele"){souri=false;arme=false;etapeVue=m.etape;mesure=!m.mienne;
+  ecran(`<p>${m.n}/${m.total}</p><p>${esc(m.defi)}</p><h2>${esc(m.texte)}</h2>${m.mienne?"<p>C'est la tienne… reste discret.</p>":det?"<p>Regarde ton écran.</p>":'<button id="rire">Ça m\'a fait sourire</button>'}${estHote?'<button id="suiv" disabled>Réponse suivante</button>':"<p><small>L'hôte passe à la suite.</small></p>"}`);
+  if($("rire"))$("rire").onclick=()=>{signaler();$("rire").disabled=true};
+  if(estHote){const x=$("suiv");setTimeout(()=>x.disabled=false,2000);x.onclick=()=>{x.disabled=true;avancer()}}}
  if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${m.type==="podium"?'<img class="perso" src="img/trophee.jpg" alt="">':""}${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
   if($("s"))$("s").onclick=()=>m.type==="podium"?salon():suivante()}}
 /* ---------- côté hôte (arbitre) ---------- */
-let joueurs=[],code="",phase="salon",total=4,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,sms={};
+let joueurs=[],code="",phase="salon",total=5,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,pioches=new Map();
 const diffuser=f=>joueurs.forEach(j=>j.send(typeof f==="function"?f(j):f));
 const classement=()=>joueurs.map(j=>({nom:j.nom,score:j.score})).sort((a,b)=>b.score-a.score);
 function salon(){phase="salon";clearTimeout(attente);joueurs.forEach(j=>j.score=0);diffuser({type:"salon",code,noms:joueurs.map(j=>j.nom)})}
@@ -86,24 +88,20 @@ function heberger(nom){estHote=true;code=Array.from({length:4},()=>pick("ABCDEFG
 function lancer(n){if(joueurs.length<2)return;total=n;manche=0;joueurs.forEach(j=>j.score=0);suivante()}
 function suivante(){if(manche>=total){phase="podium";diffuser({type:"podium",classement:classement()});return}
  const j=JEUX[manche%JEUX.length];manche++;recu=new Map();etape++;
- if(j.sms){phase="sms";diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:"Écris un SMS catastrophe à quelqu'un",aide:"Ton SMS",duree:45});minuter(50)}
- else{const noms=pick(joueurs).nom;courant={j,defi:pick(j.d).replace(/\{ami\}/g,()=>noms)};phase="reponse";diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:courant.defi,aide:"Ta réponse",duree:j.t});minuter(j.t+5)}}
+ let tas=pioches.get(j);if(!tas?.length){tas=melange(j.d);pioches.set(j,tas)}
+ const ami=pick(joueurs).nom;courant={j,defi:tas.pop().replace(/\{ami\}/g,()=>ami)};phase="reponse";
+ diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:(j.n.includes("Texto")?"📩 ":"")+courant.defi,aide:"Ta réponse",duree:j.t});minuter(j.t+5)}
 function minuter(sec){clearTimeout(attente);attente=setTimeout(avancer,sec*1000)}
-function traiter(j,m){if(m.etape!==etape)return;if(m.type==="texte"&&(phase==="sms"||phase==="reponse")){recu.set(j.id,String(m.texte).slice(0,160));verifier()}
- if(m.type==="sourire"&&phase==="revele"&&courant.auteur!==j.id){recu.set(j.id,!!m.oui);verifier()}}
-function verifier(){if(phase==="sms"||phase==="reponse"){if(joueurs.every(j=>recu.has(j.id)))avancer()}else if(phase==="revele"){if(joueurs.filter(j=>j.id!==courant.auteur).every(j=>recu.has(j.id)))avancer()}}
+function traiter(j,m){if(m.etape!==etape)return;if(m.type==="texte"&&phase==="reponse"){recu.set(j.id,String(m.texte).slice(0,160));verifier()}
+ if(m.type==="sourire"&&phase==="revele"&&courant.auteur!==j.id)recu.set(j.id,true)}
+function verifier(){if(phase==="reponse"&&joueurs.every(j=>recu.has(j.id)))avancer()}
 function avancer(){clearTimeout(attente);
- if(phase==="sms"){const jeu=JEUX.find(x=>x.sms),ordre=melange(joueurs);sms={};
-  ordre.forEach((dest,i)=>{const exp=ordre[(i+1)%ordre.length];const autre=pick(joueurs).nom;sms[dest.id]=recu.get(exp.id)||pick(jeu.d).replace(/\{ami\}/g,()=>autre)});
-  recu=new Map();etape++;phase="reponse";courant={j:jeu};
-  joueurs.forEach(x=>x.send({type:"saisie",etape,manche,total,titre:jeu.n,defi:"📩 "+sms[x.id],aide:"Ta réponse",duree:jeu.t}));minuter(jeu.t+5)}
- else if(phase==="reponse"){file=melange(joueurs.filter(j=>recu.get(j.id))).map(j=>({auteur:j.id,nom:j.nom,texte:recu.get(j.id),defi:courant.j.sms?"📩 "+sms[j.id]:courant.defi}));idx=0;detail=[];montrer()}
- else if(phase==="revele"){const n=[...recu.values()].filter(Boolean).length,autres=joueurs.filter(j=>j.id!==courant.auteur).length;
-  const pts=n*100+(joueurs.length>=4&&autres>0&&n===autres?300:0),a=joueurs.find(j=>j.id===courant.auteur);if(a)a.score+=pts;
+ if(phase==="reponse"){file=melange(joueurs.filter(j=>recu.get(j.id))).map(j=>({auteur:j.id,nom:j.nom,texte:recu.get(j.id)}));idx=0;detail=[];montrer()}
+ else if(phase==="revele"){const n=recu.size,autres=joueurs.filter(j=>j.id!==courant.auteur).length;
+  const pts=n*100+(joueurs.length>=4&&autres>0&&n>=autres?300:0),a=joueurs.find(j=>j.id===courant.auteur);if(a)a.score+=pts;
   detail.push({nom:courant.nom,texte:courant.texte,pts});idx++;montrer()}}
 function montrer(){if(idx>=file.length){phase="scores";diffuser({type:"scores",detail,classement:classement()});return}
  courant={...courant,...file[idx]};recu=new Map();etape++;phase="revele";
- diffuser(j=>({type:"revele",etape,n:idx+1,total:file.length,defi:courant.defi,texte:courant.texte,mienne:j.id===courant.auteur}));
- clearTimeout(attente);attente=setTimeout(avancer,REVEL+1000)}
+ diffuser(j=>({type:"revele",etape,n:idx+1,total:file.length,defi:courant.defi,texte:courant.texte,mienne:j.id===courant.auteur}))}
 accueil();
 </script></body></html>
