@@ -20,6 +20,8 @@ button:active{transform:translateY(5px);box-shadow:0 1px 0 #1d1135}
 .mot{background:#38e1c6;border:3px solid #1d1135;border-radius:12px;padding:3px 12px;display:inline-block;transform:rotate(-2deg)}
 #son{position:fixed;top:10px;right:10px;width:auto;margin:0;padding:8px 12px}
 video{width:90px;transform:scaleX(-1)}
+body{background:linear-gradient(#1d113555,#1d113577),url(img/fond.jpg) center/cover fixed #2b0a57;animation:none}
+.perso{width:min(100%,220px);border-radius:24px;border:4px solid #1d1135;background:#fff}
 </style></head><body><button id="son" aria-label="Couper ou remettre la musique">🔊</button>
 <div class="c" id="app"></div><video id="v" playsinline muted hidden></video>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -53,7 +55,7 @@ t+=pas;n++}},50);}
 document.getElementById("son").onclick=e=>{if(!ctx)musique();else ctx.state=="running"?ctx.suspend():ctx.resume();e.target.textContent=e.target.textContent=="🔊"&&ctx.state=="running"?"🔇":"🔊"};
 
 /* ---------- côté joueur ---------- */
-function accueil(msg=""){ecran(`<h1>Jeu de soirée</h1><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
+function accueil(msg=""){ecran(`<img class="perso" src="img/mascotte.jpg" alt=""><h1>Jeu de soirée</h1><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
  const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q;
  const nom=()=>$("nom").value.trim();
  $("creer").onclick=()=>{if(nom()){musique();const n=nom();camera(()=>heberger(n))}};
@@ -81,7 +83,7 @@ function recevoir(m){mesure=false;
   ecran(`<p>${m.n}/${m.total}</p><p>${esc(m.defi)}</p><h2>${esc(m.texte)}</h2>${m.mienne?"<p>C'est la tienne… reste discret.</p>":det?"<p>Regarde ton écran.</p>":'<button id="rire">Ça m\'a fait sourire</button>'}<h3 id="t"></h3>`);
   if($("rire"))$("rire").onclick=()=>{souri=true;$("rire").disabled=true};
   chrono(Math.round(REVEL/1000)-1,()=>{mesure=false;if(!m.mienne)envoyer({type:"sourire",etape:m.etape,oui:souri})})}
- if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
+ if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${m.type==="podium"?'<img class="perso" src="img/trophee.jpg" alt="">':""}${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
   if($("s"))$("s").onclick=()=>m.type==="podium"?salon():suivante()}}
 /* ---------- côté hôte (arbitre) ---------- */
 let joueurs=[],code="",phase="salon",total=4,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,sms={};
