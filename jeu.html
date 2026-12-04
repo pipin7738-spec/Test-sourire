@@ -39,21 +39,8 @@ const JEUX=[
 {n:"📱 Texto catastrophe",t:45,sms:1,d:["J'ai ton rein. Enfin, un des deux. Tu veux lequel ?","{ami} vient de se marier avec ta mère. Tu viens samedi ?","Papy a modifié son testament. Devine qui n'y est plus.","Ne rentre pas tout de suite. Ou jamais."],ex:["Je savais que le poney était de trop.","Nouveau numéro, qui est-ce ?"]},
 {n:"🔧 Invention inutile",t:60,d:["Le défibrillateur à retardement","Le GPS qui ramène toujours chez l'ex de {ami}","Le cercueil avec Wi-Fi","Le gilet pare-belle-mère","Le détecteur de mensonges de {ami}"],ex:["Pour répondre « vu » pour l'éternité.","Ça sert surtout à regretter."]},
 {n:"⭐ Avis 1 étoile",t:60,d:["Les funérailles de {ami}","Le triangle des Bermudes, séjour tout compris","La Faucheuse","La cuisine de {ami}","Le repas de Noël en famille"],ex:["Arrivée en avance, aucune excuse.","Buffet froid, comme moi."]}];
-function musique(){if(ctx)return;ctx=new AudioContext();const out=ctx.createGain();out.gain.value=.5;out.connect(ctx.destination);
-const bruit=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);bruit.getChannelData(0).forEach((_,x,a)=>a[x]=Math.random()*2-1);
-const env=(src,t,vol,d)=>{const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(g).connect(out);src.start(t);src.stop(t+d)};
-const note=(midi,t,type,vol,d,vers)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(440*2**((midi-69)/12),t);if(vers)o.frequency.exponentialRampToValueAtTime(vers,t+d);env(o,t,vol,d)};
-const frappe=(t,hz,vol,d)=>{const b=ctx.createBufferSource(),f=ctx.createBiquadFilter();b.buffer=bruit;f.type="highpass";f.frequency.value=hz;const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);b.connect(f).connect(g).connect(out);b.start(t);b.stop(t+d)};
-const accords=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],air=[0,null,1,2,null,1,2,null,2,1,null,0,1,null,2,null];
-const pas=60/112/4;let n=0,t=ctx.currentTime+.1;
-setInterval(()=>{while(t<ctx.currentTime+.3){const p=n%16,m=(n/16|0)%8,a=accords[m%4],swing=p%2?pas*.25:0,q=t+swing;
-if(p%8==0)note(36,q,"sine",.5,.18,40);if(p%8==4)frappe(q,1500,.18,.14);if(p%2==0)frappe(q,7000,.07,.04);
-if([0,3,6,8,11,14].includes(p))note(a[p%3==0?0:2]-12,q,"triangle",.25,.2);
-if(p%4==2)a.forEach(x=>note(x,q,"square",.025,.12));
-if(m>=4&&air[p]!==null)note(a[air[p]]+12,q,"triangle",.14,.22);
-t+=pas;n++}},50);}
-document.getElementById("son").onclick=e=>{if(!ctx)musique();else ctx.state=="running"?ctx.suspend():ctx.resume();e.target.textContent=e.target.textContent=="🔊"&&ctx.state=="running"?"🔇":"🔊"};
-
+function musique(){if(ctx)return;ctx=new Audio("son/boucle.mp3");ctx.loop=true;ctx.volume=.35;ctx.play().catch(()=>{ctx=null})}
+document.getElementById("son").onclick=e=>{if(!ctx){musique();e.target.textContent="🔊";return}if(ctx.paused){ctx.play();e.target.textContent="🔊"}else{ctx.pause();e.target.textContent="🔇"}};
 /* ---------- côté joueur ---------- */
 function accueil(msg=""){ecran(`<img class="perso" src="img/mascotte.jpg" alt=""><h1>Jeu de soirée</h1><p>${esc(msg)}</p><input id="nom" placeholder="Ton prénom" maxlength="16"><button id="creer">Créer une partie</button><input id="code" placeholder="Code à 4 lettres" maxlength="4" autocapitalize="characters"><button id="rej">Rejoindre</button>`);
  const q=new URLSearchParams(location.search).get("code");if(q)$("code").value=q;
