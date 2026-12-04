@@ -22,6 +22,7 @@ button:active{transform:translateY(5px);box-shadow:0 1px 0 #1d1135}
 video{width:90px;transform:scaleX(-1)}
 body{background:linear-gradient(#1d113555,#1d113577),url(img/fond.jpg) center/cover fixed #2b0a57;animation:none}
 .perso{width:min(100%,220px);border-radius:24px;border:4px solid #1d1135;background:#fff}
+h3,p{white-space:pre-line}
 </style></head><body><button id="son" aria-label="Couper ou remettre la musique">🔊</button>
 <div class="c" id="app"></div><video id="v" playsinline muted hidden></video>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -72,10 +73,13 @@ function recevoir(m){mesure=false;
   ecran(`<p>${m.n}/${m.total}</p><p>${esc(m.defi)}</p><h2>${esc(m.texte)}</h2>${m.mienne?"<p>C'est la tienne… reste discret.</p>":det?"<p>Regarde ton écran.</p>":'<button id="rire">Ça m\'a fait sourire</button>'}${estHote?'<button id="suiv" disabled>Réponse suivante</button>':"<p><small>L'hôte passe à la suite.</small></p>"}`);
   if($("rire"))$("rire").onclick=()=>{signaler();$("rire").disabled=true};
   if(estHote){const x=$("suiv");setTimeout(()=>x.disabled=false,2000);x.onclick=()=>{x.disabled=true;avancer()}}}
- if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${m.type==="podium"?'<img class="perso" src="img/trophee.jpg" alt="">':""}${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
+ if(m.type==="scores"||m.type==="podium"){ecran(`<h2>${m.type==="podium"?"Podium":"Scores"}</h2>${m.type==="podium"?'<img class="perso" src="img/trophee.jpg" alt="">':""}${(m.detail||[]).map(d=>`<p><b>${esc(d.nom)}</b> : « ${esc(d.texte)} » +${d.pts}</p>`).join("")}${m.journal?.length?"<h2>📖 Journal de la soirée</h2>"+m.journal.map(x=>`<p><small>${esc(x.defi)}</small>\n<b>${esc(x.nom)}</b> : « ${esc(x.texte)} »</p>`).join(""):""}<hr>${m.classement.map((c,i)=>`<h3>${m.type==="podium"&&i===0?"🏆 ":""}${esc(c.nom)} : ${c.score}</h3>`).join("")}${estHote?`<button id="s">${m.type==="podium"?"Rejouer":"Continuer"}</button>`:""}`);
   if($("s"))$("s").onclick=()=>m.type==="podium"?salon():suivante()}}
 /* ---------- côté hôte (arbitre) ---------- */
-let joueurs=[],code="",phase="salon",total=5,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,pioches=new Map();
+let joueurs=[],code="",phase="salon",total=5,manche=0,etape=0,recu=new Map(),file=[],idx=0,courant=null,detail=[],attente,pioches=new Map(),fils=null,tour=0,ordre=[],journal=[];
+const TOURS=3;
+const conversation=f=>["📩 "+f.debut,...f.msgs.map(x=>"↳ "+x.texte)].join("\n");
+function envoyerTour(){recu=new Map();etape++;phase="reponse";ordre.forEach((id,i)=>joueurs.find(j=>j.id===id)?.send({type:"saisie",etape,manche,total,titre:courant.j.n+" · "+(tour+1)+"/"+TOURS,defi:conversation(fils[(i+tour)%fils.length]),aide:"Ton message",duree:courant.j.t}));minuter(courant.j.t+5)}
 const diffuser=f=>joueurs.forEach(j=>j.send(typeof f==="function"?f(j):f));
 const classement=()=>joueurs.map(j=>({nom:j.nom,score:j.score})).sort((a,b)=>b.score-a.score);
 function salon(){phase="salon";clearTimeout(attente);joueurs.forEach(j=>j.score=0);diffuser({type:"salon",code,noms:joueurs.map(j=>j.nom)})}
@@ -85,21 +89,27 @@ function heberger(nom){estHote=true;code=Array.from({length:4},()=>pick("ABCDEFG
  peer.on("connection",c=>{let j=null;c.on("data",m=>{if(!j){if(m.type!=="nom")return;if(phase!=="salon"||joueurs.length>=12){c.send({type:"refus"});return}
     let n=String(m.nom).slice(0,16)||"Joueur";while(joueurs.some(x=>x.nom===n))n+=" 2";j={id:c.peer,nom:n,score:0,send:x=>c.open&&c.send(x)};joueurs.push(j);salon()}else traiter(j,m)});
   c.on("close",()=>{if(!j)return;joueurs=joueurs.filter(x=>x!==j);if(phase==="salon")salon();else verifier()})})}
-function lancer(n){if(joueurs.length<2)return;total=n;manche=0;joueurs.forEach(j=>j.score=0);suivante()}
-function suivante(){if(manche>=total){phase="podium";diffuser({type:"podium",classement:classement()});return}
+function lancer(n){if(joueurs.length<2)return;total=n;manche=0;journal=[];joueurs.forEach(j=>j.score=0);suivante()}
+function suivante(){if(manche>=total){phase="podium";diffuser({type:"podium",classement:classement(),journal:joueurs.map(p=>journal.filter(x=>x.id===p.id&&x.n>0).sort((a,b)=>b.n-a.n)[0]).filter(Boolean)});return}
  const j=JEUX[manche%JEUX.length];manche++;recu=new Map();etape++;
+ fils=null;
+ if(j.n.includes("Texto")){ordre=melange(joueurs).map(x=>x.id);tour=0;courant={j};
+  let sac=[];fils=ordre.map(()=>{if(!sac.length)sac=melange(j.d);const [a,b=a]=melange(joueurs).map(x=>x.nom);return {debut:sac.pop().replace(/\{ami2\}/g,()=>b).replace(/\{ami\}/g,()=>a),msgs:[]}});envoyerTour();return}
  let tas=pioches.get(j);if(!tas?.length){tas=melange(j.d);pioches.set(j,tas)}
  const [ami,ami2=ami]=melange(joueurs).map(x=>x.nom);courant={j,defi:tas.pop().replace(/\{ami2\}/g,()=>ami2).replace(/\{ami\}/g,()=>ami)};phase="reponse";
- diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:(j.n.includes("Texto")?"📩 ":"")+courant.defi,aide:"Ta réponse",duree:j.t});minuter(j.t+5)}
+ diffuser({type:"saisie",etape,manche,total,titre:j.n,defi:courant.defi,aide:"Ta réponse",duree:j.t});minuter(j.t+5)}
 function minuter(sec){clearTimeout(attente);attente=setTimeout(avancer,sec*1000)}
 function traiter(j,m){if(m.etape!==etape)return;if(m.type==="texte"&&phase==="reponse"){recu.set(j.id,String(m.texte).slice(0,160));verifier()}
  if(m.type==="sourire"&&phase==="revele"&&courant.auteur!==j.id)recu.set(j.id,true)}
 function verifier(){if(phase==="reponse"&&joueurs.every(j=>recu.has(j.id)))avancer()}
 function avancer(){clearTimeout(attente);
- if(phase==="reponse"){file=melange(joueurs.filter(j=>recu.get(j.id))).map(j=>({auteur:j.id,nom:j.nom,texte:recu.get(j.id)}));idx=0;detail=[];montrer()}
+ if(phase==="reponse"&&fils){ordre.forEach((id,i)=>{const t=recu.get(id),p=joueurs.find(j=>j.id===id);if(t&&p)fils[(i+tour)%fils.length].msgs.push({auteur:id,nom:p.nom,texte:t})});
+  if(++tour<TOURS){envoyerTour();return}
+  file=fils.flatMap(f=>f.msgs.map((x,k)=>({...x,defi:conversation({debut:f.debut,msgs:f.msgs.slice(0,k)})})));idx=0;detail=[];montrer()}
+ else if(phase==="reponse"){file=melange(joueurs.filter(j=>recu.get(j.id))).map(j=>({auteur:j.id,nom:j.nom,texte:recu.get(j.id)}));idx=0;detail=[];montrer()}
  else if(phase==="revele"){const n=recu.size,autres=joueurs.filter(j=>j.id!==courant.auteur).length;
   const pts=n*100+(joueurs.length>=4&&autres>0&&n>=autres?300:0),a=joueurs.find(j=>j.id===courant.auteur);if(a)a.score+=pts;
-  detail.push({nom:courant.nom,texte:courant.texte,pts});idx++;montrer()}}
+  detail.push({nom:courant.nom,texte:courant.texte,pts});journal.push({id:courant.auteur,nom:courant.nom,texte:courant.texte,defi:fils?courant.defi.split("\n").pop():courant.defi,n});idx++;montrer()}}
 function montrer(){if(idx>=file.length){phase="scores";diffuser({type:"scores",detail,classement:classement()});return}
  courant={...courant,...file[idx]};recu=new Map();etape++;phase="revele";
  diffuser(j=>({type:"revele",etape,n:idx+1,total:file.length,defi:courant.defi,texte:courant.texte,mienne:j.id===courant.auteur}))}
